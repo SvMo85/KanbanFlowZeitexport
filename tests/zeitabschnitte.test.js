@@ -68,6 +68,32 @@ test('Wenn_Skripttext_den_Bootstrap_Aufruf_enthaelt_dann_werden_die_Board_Daten_
     assert.equal(daten.boardName, 'Test (mit Klammer)');      // Klammern im Text stören nicht
 });
 
+// Beobachtet am 18.12.2026: KanbanFlow trennt "<script" in Texten als JavaScript-Verkettung "<scri" + "pt"
+test('Wenn_ein_Text_als_Stringverkettung_geliefert_wird_dann_wird_er_zusammengefuegt', () => {
+    const skripttext = 'window.kf_board.bootstrap({"userId":"ich","description":"ALT:\\r\\n<scri" + "pt type=\\"text/javascript\\">"});';
+
+    const daten = kf.leseBoardDaten(skripttext);
+
+    assert.equal(daten.userId, 'ich');                                                  // Felder vor der Verkettung gelesen
+    assert.equal(daten.description, 'ALT:\r\n<script type="text/javascript">');         // Teile ohne Lücke verbunden
+});
+
+test('Wenn_ein_Text_ein_Pluszeichen_in_Anfuehrungszeichen_enthaelt_dann_bleibt_er_unveraendert', () => {
+    const skripttext = 'window.kf_board.bootstrap({"name":"a\\" + \\"b"});';
+
+    const daten = kf.leseBoardDaten(skripttext);
+
+    assert.equal(daten.name, 'a" + "b');                                                // Plus innerhalb des Strings ist Text, keine Verkettung
+});
+
+test('Wenn_nach_dem_Bootstrap_Aufruf_weiterer_Code_folgt_dann_endet_das_JSON_beim_Aufruf', () => {
+    const skripttext = 'window.kf_board.bootstrap({"userId":"ich"});\nfoo(1);';
+
+    const daten = kf.leseBoardDaten(skripttext);
+
+    assert.equal(daten.userId, 'ich');                                                  // Klammer von foo(1) wird nicht als Ende genommen
+});
+
 test('Wenn_kein_Bootstrap_Aufruf_vorhanden_dann_Fehler_mit_Hinweis', () => {
     assert.throws(() => kf.leseBoardDaten('window.irgendwas();'), /Board-Daten nicht gefunden/);
 });
